@@ -1,16 +1,16 @@
 # ollama-footprint
 
-See which loaded models account for memory on a self-hosted Ollama server. Read a single snapshot without generating tokens or loading a model.
+Inspect the models currently loaded by Ollama. The CLI reads one snapshot from `/api/ps` or a saved JSON file and sorts models by reported size. It makes no inference requests.
 
-## Run with Python 3.10+
+## Try the sample
+
+Python 3.10+ is sufficient. Run from the repository root.
 
 ```sh
 python3 footprint.py --file sample.json
-python3 footprint.py
-python3 footprint.py --host http://127.0.0.1:11434 --json
 ```
 
-The first command uses synthetic data and works offline.
+The included snapshot uses synthetic data.
 
 ```text
 TOTAL GiB   VRAM GiB   OTHER GiB   CONTEXT   MODEL
@@ -19,23 +19,35 @@ TOTAL GiB   VRAM GiB   OTHER GiB   CONTEXT   MODEL
 2 loaded | 8.00 GiB total | 4.00 GiB VRAM
 ```
 
-Rows are sorted by reported size. OTHER is size minus size_vram. The JSON mode keeps exact bytes for logging. A dash means the API omitted context length or returned zero.
+## Inspect a running server
 
-## Compare two deployments
+```sh
+python3 footprint.py
+python3 footprint.py --host http://127.0.0.1:11434 --json
+```
 
-Save a snapshot while each server is handling the same workload.
+The default address is `http://127.0.0.1:11434`. For a remote server, forward the port through SSH and point the CLI at the local end of the tunnel.
+
+## Compare two runs
+
+Capture a snapshot during each workload. Use a different filename for each run.
 
 ```sh
 curl -fsS http://127.0.0.1:11434/api/ps > snapshot.json
 python3 footprint.py --file snapshot.json --json
 ```
 
-Check that model names and context lengths match before comparing placement. Loaded-model totals can differ from process RSS or physical GPU allocations. Shared memory, runtime overhead and other processes affect the machine separately.
+Match model digests and context lengths before comparing results. The JSON output preserves byte counts.
 
-The client expects [Ollama /api/ps](https://docs.ollama.com/api/ps) with size and size_vram. Keep the endpoint private. For a remote host use an SSH tunnel. Avoid committing real snapshots containing internal model names.
+| Column | Meaning |
+| --- | --- |
+| TOTAL | Model size reported by Ollama. |
+| VRAM | Portion Ollama reports in video memory. |
+| OTHER | TOTAL minus VRAM. Use OS metrics to measure actual host RAM use. |
+| CONTEXT | Context length in tokens. A dash indicates a missing or zero value. |
 
-Maintained by [CrateHost](https://cratehost.in/).
+An empty list means no models were loaded at capture time. The totals exclude unrelated processes and cannot establish how much memory remains available.
 
-## Tests
+Run `python3 -m unittest -v` for offline tests.
 
-Run `python -m unittest -v` from the repository root.
+[Ollama API](https://docs.ollama.com/api/ps) · [Compare two hosts](https://github.com/CrateHost-in/hosting-guides/blob/main/ollama.md) · [CrateHost Linux VPS](https://cratehost.in/vps)
