@@ -1,0 +1,4 @@
+{"models":[
+  {"name":"example-small","size":2147483648,"size_vram":0},
+  {"name":"example-large","size":6442450944,"size_vram":4294967296,"context_length":8192}
+]}

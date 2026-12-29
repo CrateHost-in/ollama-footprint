@@ -1,0 +1,9 @@
+.venv/
+.env*
+__pycache__/
+.ruff_cache/
+*.zip
+*.log
+snapshot.json
+world*/
+staging/
